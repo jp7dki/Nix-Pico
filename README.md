@@ -4,19 +4,67 @@
 ニキシー管時計を点灯するためのマイコンボードです。基板サイズはRaspberry Pi Picoと同じです。
 RP2040、ニキシー管用高圧電源、アノード駆動回路、カソード駆動回路を搭載しており、4桁までニキシー管を点灯制御することが可能です。
 
-プリバイアス回路も搭載しており、消灯するカソードの電圧は約70Vに設定されます。
+プリバイアス回路も搭載しており、消灯するカソードの電圧は約80Vに設定されます。
 
-This is the micro controller board to drive Nixie-Tube.
-The PCB size is same as Raspberry Pi Pico.
-This board has RP2040, High-Voltage power supply for Nixie-Tube, anode drivers and cathode drivers. Nix-Pico can drive and control up to 4 Nixie-Tubes.
+![NixPico_Pins](Documentation/Picture/NixPico_Pins.png)
+
+## 主な仕様
+| | |
+|----|----|
+|搭載マイコン|RP2040|
+|ROM|16Mbit Flash|
+|クロック|12MHz(MEMS発振器搭載)|
+|入力電圧範囲|3.0V〜6.0V|
+|高圧電源電圧|170V(固定)|
+|高圧電源電流|最大5mA|
+|GPIO数|最大13|
+|駆動ニキシー管数|最大4(ダイナミック点灯)|
+|外形|51mm x 21mm|
+
+## ブロック図
+
+![BlockDiagram](Documentation/Picture/BlockDiagram.jpg)
+
+## 回路図
+
+[Schematic](Schematic/Nix-pico.pdf)
 
 ## How to use
+基本的にはRaspberry Pi Picoにニキシー管駆動回路を追加したものとなっています。
+開発環境の構築方法や書き込み方法はRaspberry Pi Picoと同じものを使用することができます。
+デバッグ用のコネクタも搭載しており、Pico-Debug probeを接続してデバッグが可能です。
 
 ### ニキシー管の制御の方法
 ニキシー管用の高圧電源をONにした状態でシリアル・パラレル変換IC(HV509)にデータを転送することで任意のニキシー管を点灯することができます。
 アノード・カソードともに出力をLにすることで点灯することができます。
 
+シリアル通信のプロトコルの詳細はHV509のデータシートを参照ください。
+
+送信データとアノード・カソードの割り当ては以下のようになっています。
+
+|Pin|割り当て|備考|
+|----|-----|----|
+|HV_OUT1|K0|Cathode 0, Active L|
+|HV_OUT2|K1|Cathode 1, Active L|
+|HV_OUT3|K2|Cathode 2, Active L|
+|HV_OUT4|K3|Cathode 3, Active L|
+|HV_OUT5|K4|Cathode 4, Active L|
+|HV_OUT6|K5|Cathode 5, Active L|
+|HV_OUT7|K6|Cathode 6, Active L|
+|HV_OUT8|K7|Cathode 7, Active L|
+|HV_OUT9|K8|Cathode 8, Active L|
+|HV_OUT10|K9|Cathode 9, Active L|
+|HV_OUT11|KL|Cathode L, Active L|
+|HV_OUT12|KR|Cathode R, Active L|
+|HV_OUT13|A1|Anode 1, Active L|
+|HV_OUT14|A2|Anode 2, Active L|
+|HV_OUT15|A3|Anode 3, Active L|
+|HV_OUT16|A4|Anode 4, Active L|
+
+
 ### ピン割り当て
+RP2040のピン割り当ては以下のようになっています。
+
 |GPIO|Name|Function|Note|
 |----|----|----|----|
 |GPIO0|N.C.|Non connection| |
@@ -52,3 +100,5 @@ This board has RP2040, High-Voltage power supply for Nixie-Tube, anode drivers a
 
 ### サンプルプログラム
 RP2040のPIOおよびDMAを使用することで半自動でニキシー管4桁のダイナミック点灯を行う例を示します。
+
+[PIOとDMAを使用したダイナミック点灯のサンプル](/src/sample_countup/)
