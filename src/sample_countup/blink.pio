@@ -1,0 +1,33 @@
+;
+; Copyright (c) 2020 Raspberry Pi (Trading) Ltd.
+;
+; SPDX-License-Identifier: BSD-3-Clause
+;
+
+; side set : CLK/POL_N/LE_N
+
+.program send_shift
+.side_set 3 opt
+.wrap_target
+    pull block
+    set y, 16           ; send counter
+lp1:
+    out pins, 1   side 0b000
+    jmp y-- lp1   side 0b100
+    nop side 0b101
+    nop side 0b100
+.wrap
+
+% c-sdk {
+// this is a raw helper function for use by the user which sets up the GPIO output, and configures the SM to output on a particular pin
+
+void send_shift_program_init(PIO pio, uint sm, uint offset, uint pin, uint side_pin) {
+   pio_gpio_init(pio, pin);
+   pio_sm_set_consecutive_pindirs(pio, sm, pin, 1, true);
+   pio_sm_config c = send_shift_program_get_default_config(offset);
+   sm_config_set_out_pins(&c, pin, 1);
+   sm_config_set_clkdiv(&c, 250.0);              // 125MHz / 500kHz = 250
+   sm_config_set_sideset_pins(&c, side_pin);
+   pio_sm_init(pio, sm, offset, &c);
+}
+%}

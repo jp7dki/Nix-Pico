@@ -1,0 +1,87 @@
+; side set : CLK/POL_N/LE_N
+
+.program send_shift
+.side_set 3 opt
+
+;---- display data1 --------------
+.wrap_target
+    pull            side 0b111
+    set y, 15       side 0b111      ; send counter
+lp1:
+    out pins, 1     side 0b110
+    jmp y-- lp1     side 0b111
+    nop             side 0b011
+
+    ; delay1
+    out x, 16       side 0b111      ; top 16bit is delay time setting
+lp2:
+    jmp x-- lp2     side 0b111
+
+;---- display data2 --------------
+    pull            side 0b111
+    set y, 15       side 0b111      ; send counter
+lp3:
+    out pins, 1     side 0b110
+    jmp y-- lp3     side 0b111
+    nop             side 0b011
+
+    ; delay2
+    out x, 16       side 0b111      ; top 16bit is delay time setting
+lp4:
+    jmp x-- lp4     side 0b111
+
+;---- dead time ------------------
+    mov osr, ~null  side 0b111      ; set all 1
+    set y, 15       side 0b111
+lp5:
+    out pins, 1     side 0b110
+    jmp y-- lp5     side 0b111
+    nop             side 0b011
+
+    ; delay3(dead time)
+    set y 24        side 0b111
+lp6:
+    set x, 8        side 0b111      ; dead time is 200us
+lp7:
+    jmp x-- lp7     side 0b111
+    jmp y-- lp6     side 0b111
+.wrap
+
+;------ 2 sm test ---------------
+;.wrap_target
+;   pull            side 0b111
+;   set y, 15       side 0b111
+;lp1:
+;   out pins, 1     side 0b110
+;   jmp y-- lp1     side 0b111
+;   nop             side 0b011
+;   irq set 5       side 0b111
+;   wait 6          side 0b111
+
+
+;----- 2 sm test2 ---------------
+;.wrap_target
+;   wait 5
+;   pull
+;   out x, 32
+;lpb:
+;   jmp x--, lpb
+;   irq set 6
+
+% c-sdk {
+// this is a raw helper function for use by the user which sets up the GPIO output, and configures the SM to output on a particular pin
+
+void send_shift_program_init(PIO pio, uint sm, uint offset, uint pin, uint side_pin) {
+   pio_sm_config c = send_shift_program_get_default_config(offset);
+   sm_config_set_out_pins(&c, pin, 1);
+   pio_sm_set_consecutive_pindirs(pio, sm, pin, 1, true);
+//   sm_config_set_out_shift(&c, true, false, 32);
+
+   // ピンの方向を設定
+   sm_config_set_sideset_pins(&c, side_pin);
+   pio_sm_set_consecutive_pindirs(pio, sm, side_pin, 3, true);
+
+   sm_config_set_clkdiv(&c, 250.0);              // 125MHz / 500kHz = 250
+   pio_sm_init(pio, sm, offset, &c);
+}
+%}
